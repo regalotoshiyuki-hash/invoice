@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>REGALO 請求書・領収書</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#1a4a2e;--green-mid:#2d6a45;--green-pale:#e8f4ec;
+  --gold:#c9902a;--gold-light:#f0d080;
+  --border:#d0e4d8;--bg:#f5f9f6;--white:#fff;
+  --text:#1a2e1f;--sub:#5a7060;--light:#8aaa90;
+  --danger:#c0392b;--danger-pale:#fdecea;
+}
+html,body{height:100%;font-family:'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+#header{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--green);padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.h-logo{font-size:10px;color:var(--gold-light);letter-spacing:2px;font-weight:700;line-height:1.2}
+.h-title{font-size:16px;color:#fff;font-weight:700;flex:1}
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#fff;border-top:1px solid var(--border);display:flex}
+.nb{flex:1;border:none;background:none;cursor:pointer;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--light);font-size:10px;font-weight:600}
+.nb span{font-size:22px;line-height:1}
+.nb.active{color:var(--green-mid)}
+#main{margin-top:58px;padding:16px 12px 90px}
+.page{display:none}.page.active{display:block}
+.card{background:#fff;border-radius:12px;border:1px solid var(--border);padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(26,74,46,.08)}
+.sec{font-size:13px;font-weight:700;color:var(--green);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.sec::before{content:'';display:block;width:4px;height:16px;background:var(--green-mid);border-radius:2px}
+label{display:block;font-size:13px;font-weight:700;color:var(--green);margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;color:var(--text);background:#fff;outline:none;-webkit-appearance:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--green-mid);box-shadow:0 0 0 3px rgba(45,106,69,.12)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232d6a45' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+textarea{min-height:70px;resize:vertical}
+.fg{margin-bottom:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:13px;border-radius:8px;font-size:15px;font-weight:700;border:none;cursor:pointer;width:100%;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.98);opacity:.85}
+.btn-p{background:var(--green-mid);color:#fff}
+.btn-s{background:var(--green-pale);color:var(--green)}
+.btn-g{background:var(--gold);color:#fff}
+.btn-d{background:var(--danger-pale);color:var(--danger)}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1}
+hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+/* 履歴カード */
+.hcard{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(26,74,46,.06)}
+.hcard-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.hcard-name{font-size:15px;font-weight:700}
+.hcard-sub{font-size:12px;color:var(--sub)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-r{background:#e8f4fb;color:#1a5276}
+.badge-s{background:var(--green-pale);color:var(--green-mid)}
+/* 印刷プレビュー */
+.modal{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);align-items:flex-end}
+.modal.open{display:flex}
+.modal-box{background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:20px 16px 40px}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px}
+/* 帳票スタイル */
+.doc{background:#fff;padding:20px;font-size:13px;line-height:1.7;color:#111}
+.doc-title{font-size:22px;font-weight:700;text-align:center;margin-bottom:4px;color:var(--green)}
+.doc-no{text-align:center;font-size:11px;color:var(--sub);margin-bottom:16px}
+.doc-to{font-size:15px;font-weight:700;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:12px}
+.doc-from{text-align:right;font-size:12px;margin-bottom:16px;color:var(--sub)}
+.doc-from strong{color:var(--green);font-size:14px}
+.doc-amount-box{background:var(--green-pale);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;text-align:center}
+.doc-amount-label{font-size:12px;color:var(--sub);margin-bottom:2px}
+.doc-amount{font-size:26px;font-weight:700;color:var(--green)}
+.doc-table{width:100%;border-collapse:collapse;margin-bottom:14px}
+.doc-table th{background:var(--green);color:#f0d080;padding:7px 8px;font-size:12px;text-align:left}
+.doc-table td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.doc-table td.right{text-align:right}
+.doc-total-row td{font-weight:700;color:var(--green);border-top:2px solid var(--green);background:var(--green-pale)}
+.doc-note{font-size:11px;color:var(--sub);border-top:1px solid var(--border);padding-top:10px;margin-top:10px}
+.doc-stamp{border:2px solid var(--danger);color:var(--danger);font-size:18px;font-weight:700;padding:4px 12px;border-radius:4px;display:inline-block;transform:rotate(-15deg);margin-top:8px}
+/* トースト */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:700;z-index:300;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty{text-align:center;padding:48px 24px;color:var(--light)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="h-logo">REGALO<br>LIFE SUPPORT</div>
+  <div class="h-title" id="h-title">書類作成</div>
+</div>
+
+<main id="main">
+
+  <!-- ===== 作成フォーム ===== -->
+  <div id="page-create" class="page active">
+
+    <!-- 書類種別 -->
+    <div class="card">
+      <div class="sec">📄 書類の種類</div>
+      <div class="btn-row">
+        <button class="btn btn-p" id="type-r" onclick="setType('receipt')">🧾 領収書</button>
+        <button class="btn btn-s" id="type-i" onclick="setType('invoice')">📋 請求書</button>
+      </div>
+    </div>
+
+    <!-- 宛先 -->
+    <div class="card">
+      <div class="sec">👤 宛先</div>
+      <div class="fg">
+        <label>お客様名<span style="color:red;font-size:11px;margin-left:4px">必須</span></label>
+        <input type="text" id="f-to" placeholder="例：田中 花子">
+      </div>
+      <div class="fg" id="honorific-wrap">
+        <label>敬称</label>
+        <select id="f-honorific">
+          <option value="様">様</option>
+          <option value="御中">御中</option>
+          <option value="さん">さん</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 内容 -->
+    <div class="card">
+      <div class="sec">💴 金額・内容</div>
+      <div class="fg">
+        <label>品目 / サービス内容<span style="color:red;font-size:11px;margin-left:4px">必須</span></label>
+        <select id="f-item" onchange="onItemChange()">
+          <option value="">-- 選択 --</option>
+          <option value="初回体験（買い物代行）|1000">初回体験（買い物代行）¥1,000</option>
+          <option value="スポット（買い物代行）|3000">スポット（買い物代行）¥3,000</option>
+          <option value="ライトプラン（買い物代行）|6000">ライトプラン（買い物代行）¥6,000</option>
+          <option value="スタンダードプラン（買い物代行）|11000">スタンダードプラン（買い物代行）¥11,000</option>
+          <option value="プレミアムプラン（買い物代行）|19800">プレミアムプラン（買い物代行）¥19,800</option>
+          <option value="custom|0">手入力する</option>
+        </select>
+      </div>
+      <div class="fg" id="custom-item-wrap" style="display:none">
+        <label>品目名（手入力）</label>
+        <input type="text" id="f-custom-item" placeholder="例：ゴミ出し支援">
+      </div>
+      <div class="fg">
+        <label>金額（円）<span style="color:red;font-size:11px;margin-left:4px">必須</span></label>
+        <input type="number" id="f-amount" placeholder="例：3000" inputmode="numeric">
+      </div>
+      <div class="fg">
+        <label>数量</label>
+        <input type="number" id="f-qty" value="1" min="1" inputmode="numeric">
+      </div>
+      <div class="fg">
+        <label>備考・メモ</label>
+        <textarea id="f-note" placeholder="例：○月分 / ベイシア八街店"></textarea>
+      </div>
+    </div>
+
+    <!-- 日付・番号 -->
+    <div class="card">
+      <div class="sec">📅 日付・番号</div>
+      <div class="fg">
+        <label>発行日</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="fg">
+        <label>書類番号（自動）</label>
+        <input type="text" id="f-no" readonly style="background:#f5f5f5;color:var(--sub)">
+      </div>
+    </div>
+
+    <!-- 支払方法（請求書のみ） -->
+    <div class="card" id="payment-card" style="display:none">
+      <div class="sec">🏦 支払方法</div>
+      <div class="fg">
+        <label>支払期限</label>
+        <input type="date" id="f-due">
+      </div>
+      <div class="fg">
+        <label>振込先</label>
+        <textarea id="f-bank" placeholder="例：〇〇銀行 〇〇支店 普通 1234567 コダマシュンジ"></textarea>
+      </div>
+    </div>
+
+    <button class="btn btn-g" onclick="preview()">👁️ プレビュー・印刷</button>
+  </div>
+
+  <!-- ===== 履歴 ===== -->
+  <div id="page-history" class="page">
+    <div id="history-list"></div>
+  </div>
+
+</main>
+
+<!-- ===== ボトムナビ ===== -->
+<nav id="nav">
+  <button class="nb active" onclick="showPage('create',this)">
+    <span>📝</span>作成
+  </button>
+  <button class="nb" onclick="showPage('history',this)">
+    <span>📂</span>履歴
+  </button>
+</nav>
+
+<!-- ===== プレビューモーダル ===== -->
+<div class="modal" id="modal-preview" onclick="closeBg(event,'modal-preview')">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div id="preview-content"></div>
+    <hr>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-s" onclick="closeModal('modal-preview')">閉じる</button>
+      <button class="btn btn-p" onclick="printDoc()">🖨️ 印刷・PDF保存</button>
+      <button class="btn btn-g" onclick="saveDoc()">💾 保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 詳細モーダル ===== -->
+<div class="modal" id="modal-detail" onclick="closeBg(event,'modal-detail')">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div id="detail-content"></div>
+    <hr>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-s" onclick="closeModal('modal-detail')">閉じる</button>
+      <button class="btn btn-p" onclick="printDetail()">🖨️ 印刷</button>
+      <button class="btn btn-d" id="detail-delete-btn">🗑️ 削除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const ISSUER = {
+  company: "REGALO LIFE SUPPORT",
+  name:    "小玉 敏志",
+  tel:     "070-9451-9009",
+  area:    "千葉県八街市・八千代市エリア",
+};
+
+let docType = "receipt"; // receipt | invoice
+let currentPreviewData = null;
+let currentDetailId = null;
+
+// ===== 初期化 =====
+window.onload = () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById("f-date").value = today;
+  // 支払期限：来月末
+  const due = new Date(); due.setMonth(due.getMonth()+1);
+  due.setDate(new Date(due.getFullYear(), due.getMonth()+1, 0).getDate());
+  document.getElementById("f-due").value = due.toISOString().slice(0,10);
+  updateDocNo();
+  setType("receipt");
+};
+
+// ===== 書類種別 =====
+function setType(t) {
+  docType = t;
+  document.getElementById("type-r").className = t==="receipt" ? "btn btn-p" : "btn btn-s";
+  document.getElementById("type-i").className = t==="invoice" ? "btn btn-p" : "btn btn-s";
+  document.getElementById("payment-card").style.display = t==="invoice" ? "block" : "none";
+  document.getElementById("h-title").textContent = t==="receipt" ? "領収書作成" : "請求書作成";
+  updateDocNo();
+}
+
+// ===== 書類番号 =====
+function updateDocNo() {
+  const hist = loadHistory();
+  const prefix = docType === "receipt" ? "R" : "I";
+  const num = String(hist.filter(h=>h.type===docType).length + 1).padStart(4,"0");
+  const ym = new Date().toISOString().slice(0,7).replace("-","");
+  document.getElementById("f-no").value = `${prefix}-${ym}-${num}`;
+}
+
+// ===== 品目変更 =====
+function onItemChange() {
+  const val = document.getElementById("f-item").value;
+  const customWrap = document.getElementById("custom-item-wrap");
+  if (!val) { document.getElementById("f-amount").value=""; customWrap.style.display="none"; return; }
+  if (val === "custom|0") { customWrap.style.display="block"; document.getElementById("f-amount").value=""; return; }
+  customWrap.style.display="none";
+  const price = parseInt(val.split("|")[1], 10);
+  document.getElementById("f-amount").value = price;
+}
+
+// ===== フォーマット =====
+function fmtYen(n) { return Number(n).toLocaleString() + "円"; }
+function fmtDate(s) {
+  if (!s) return "—";
+  const d = new Date(s+"T00:00:00");
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+}
+
+// ===== データ収集 =====
+function collectForm() {
+  const to      = document.getElementById("f-to").value.trim();
+  const honor   = document.getElementById("f-honorific").value;
+  const itemRaw = document.getElementById("f-item").value;
+  const itemName = itemRaw === "custom|0"
+    ? document.getElementById("f-custom-item").value.trim()
+    : (itemRaw ? itemRaw.split("|")[0] : "");
+  const amount  = parseInt(document.getElementById("f-amount").value, 10) || 0;
+  const qty     = parseInt(document.getElementById("f-qty").value, 10) || 1;
+  const note    = document.getElementById("f-note").value.trim();
+  const date    = document.getElementById("f-date").value;
+  const docNo   = document.getElementById("f-no").value;
+  const due     = document.getElementById("f-due").value;
+  const bank    = document.getElementById("f-bank").value.trim();
+  return { to, honor, itemName, amount, qty, note, date, docNo, due, bank, type: docType };
+}
+
+// ===== 帳票HTML生成 =====
+function buildDocHTML(d) {
+  const total = d.amount * d.qty;
+  const isReceipt = d.type === "receipt";
+  const title = isReceipt ? "領 収 書" : "請 求 書";
+  const stamp = isReceipt ? `<div style="margin-top:10px"><span class="doc-stamp">領収済</span></div>` : "";
+
+  return `
+  <div class="doc" id="print-area">
+    <div class="doc-title">${title}</div>
+    <div class="doc-no">No. ${d.docNo}　　発行日：${fmtDate(d.date)}</div>
+
+    <div class="doc-to">${d.to} ${d.honor} 御中</div>
+
+    <div class="doc-from">
+      <strong>${ISSUER.company}</strong><br>
+      代表　${ISSUER.name}<br>
+      📞 ${ISSUER.tel}<br>
+      ${ISSUER.area}
+      ${stamp}
+    </div>
+
+    <div class="doc-amount-box">
+      <div class="doc-amount-label">${isReceipt ? "領収金額" : "請求金額"}</div>
+      <div class="doc-amount">¥ ${total.toLocaleString()}（税込）</div>
+    </div>
+
+    <table class="doc-table">
+      <thead><tr><th>品目・内容</th><th style="text-align:right">数量</th><th style="text-align:right">単価</th><th style="text-align:right">金額</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>${d.itemName}</td>
+          <td class="right">${d.qty}</td>
+          <td class="right">¥${d.amount.toLocaleString()}</td>
+          <td class="right">¥${(d.amount*d.qty).toLocaleString()}</td>
+        </tr>
+        ${d.note ? `<tr><td colspan="4" style="color:var(--sub);font-size:11px">備考：${d.note}</td></tr>` : ""}
+      </tbody>
+      <tfoot>
+        <tr class="doc-total-row">
+          <td colspan="3">合　計</td>
+          <td class="right">¥${total.toLocaleString()}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    ${!isReceipt && d.due ? `<div style="font-size:12px;margin-bottom:8px">🗓️ お支払期限：<strong>${fmtDate(d.due)}</strong></div>` : ""}
+    ${!isReceipt && d.bank ? `<div style="font-size:12px;background:#f9f9f9;padding:10px;border-radius:6px;border:1px solid var(--border)">🏦 お振込先<br>${d.bank.replace(/\n/g,"<br>")}</div>` : ""}
+
+    <div class="doc-note">
+      ※ご不明な点はお気軽にお問い合わせください。<br>
+      ${ISSUER.company}　${ISSUER.tel}
+    </div>
+  </div>`;
+}
+
+// ===== プレビュー =====
+function preview() {
+  const d = collectForm();
+  if (!d.to) { showToast("⚠️ お客様名を入力してください"); return; }
+  if (!d.itemName) { showToast("⚠️ 品目を選択または入力してください"); return; }
+  if (!d.amount) { showToast("⚠️ 金額を入力してください"); return; }
+  currentPreviewData = d;
+  document.getElementById("preview-content").innerHTML = buildDocHTML(d);
+  document.getElementById("modal-preview").classList.add("open");
+}
+
+// ===== 印刷 =====
+function printDoc() {
+  const area = document.getElementById("print-area");
+  if (!area) return;
+  const w = window.open("","_blank","width=600,height=800");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>帳票</title>
+  <style>
+    body{font-family:'Hiragino Kaku Gothic ProN',sans-serif;padding:20px;color:#111;font-size:13px;line-height:1.7}
+    .doc-title{font-size:22px;font-weight:700;text-align:center;margin-bottom:4px;color:#1a4a2e}
+    .doc-no{text-align:center;font-size:11px;color:#5a7060;margin-bottom:16px}
+    .doc-to{font-size:15px;font-weight:700;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:12px}
+    .doc-from{text-align:right;font-size:12px;margin-bottom:16px;color:#5a7060}
+    .doc-from strong{color:#1a4a2e;font-size:14px}
+    .doc-amount-box{background:#e8f4ec;border:1px solid #d0e4d8;border-radius:8px;padding:12px 16px;margin-bottom:16px;text-align:center}
+    .doc-amount-label{font-size:12px;color:#5a7060;margin-bottom:2px}
+    .doc-amount{font-size:26px;font-weight:700;color:#1a4a2e}
+    table{width:100%;border-collapse:collapse;margin-bottom:14px}
+    th{background:#1a4a2e;color:#f0d080;padding:7px 8px;font-size:12px;text-align:left}
+    td{padding:7px 8px;border-bottom:1px solid #d0e4d8;font-size:12px}
+    .right{text-align:right}
+    .total-row td{font-weight:700;color:#1a4a2e;border-top:2px solid #1a4a2e;background:#e8f4ec}
+    .doc-note{font-size:11px;color:#5a7060;border-top:1px solid #d0e4d8;padding-top:10px;margin-top:10px}
+    .doc-stamp{border:2px solid #c0392b;color:#c0392b;font-size:18px;font-weight:700;padding:4px 12px;border-radius:4px;display:inline-block;transform:rotate(-15deg);margin-top:8px}
+  </style></head><body>${area.innerHTML}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(), 500);
+}
+
+let printDetailData = null;
+function printDetail() {
+  if (!printDetailData) return;
+  const area = document.createElement("div");
+  area.innerHTML = buildDocHTML(printDetailData);
+  const w = window.open("","_blank","width=600,height=800");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>帳票</title>
+  <style>
+    body{font-family:'Hiragino Kaku Gothic ProN',sans-serif;padding:20px;color:#111;font-size:13px;line-height:1.7}
+    .doc-title{font-size:22px;font-weight:700;text-align:center;margin-bottom:4px;color:#1a4a2e}
+    .doc-no{text-align:center;font-size:11px;color:#5a7060;margin-bottom:16px}
+    .doc-to{font-size:15px;font-weight:700;border-bottom:2px solid #111;padding-bottom:4px;margin-bottom:12px}
+    .doc-from{text-align:right;font-size:12px;margin-bottom:16px;color:#5a7060}
+    .doc-from strong{color:#1a4a2e;font-size:14px}
+    .doc-amount-box{background:#e8f4ec;border:1px solid #d0e4d8;border-radius:8px;padding:12px 16px;margin-bottom:16px;text-align:center}
+    .doc-amount-label{font-size:12px;color:#5a7060;margin-bottom:2px}
+    .doc-amount{font-size:26px;font-weight:700;color:#1a4a2e}
+    table{width:100%;border-collapse:collapse;margin-bottom:14px}
+    th{background:#1a4a2e;color:#f0d080;padding:7px 8px;font-size:12px;text-align:left}
+    td{padding:7px 8px;border-bottom:1px solid #d0e4d8;font-size:12px}
+    .right{text-align:right}
+    .total-row td{font-weight:700;color:#1a4a2e;border-top:2px solid #1a4a2e;background:#e8f4ec}
+    .doc-note{font-size:11px;color:#5a7060;border-top:1px solid #d0e4d8;padding-top:10px;margin-top:10px}
+    .doc-stamp{border:2px solid #c0392b;color:#c0392b;font-size:18px;font-weight:700;padding:4px 12px;border-radius:4px;display:inline-block;transform:rotate(-15deg);margin-top:8px}
+  </style></head><body>${area.querySelector(".doc").outerHTML}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(), 500);
+}
+
+// ===== 保存 =====
+function saveDoc() {
+  if (!currentPreviewData) return;
+  const hist = loadHistory();
+  hist.unshift({ ...currentPreviewData, savedAt: new Date().toISOString(), id: uid() });
+  localStorage.setItem("rg_docs", JSON.stringify(hist));
+  closeModal("modal-preview");
+  showToast("💾 保存しました");
+  updateDocNo();
+}
+
+// ===== 履歴 =====
+function loadHistory() { return JSON.parse(localStorage.getItem("rg_docs")||"[]"); }
+
+function renderHistory() {
+  const hist = loadHistory();
+  const div = document.getElementById("history-list");
+  if (hist.length === 0) {
+    div.innerHTML = `<div class="empty"><div class="empty-icon">📂</div><div>まだ書類がありません</div></div>`;
+    return;
+  }
+  div.innerHTML = hist.map(h => {
+    const isR = h.type === "receipt";
+    return `<div class="hcard" onclick="showDetail('${h.id}')">
+      <div class="hcard-top">
+        <div>
+          <div class="hcard-name">${h.to} ${h.honor}</div>
+          <div class="hcard-sub">${fmtDate(h.date)}　No.${h.docNo}</div>
+        </div>
+        <span class="badge ${isR ? 'badge-s' : 'badge-r'}">${isR ? '領収書' : '請求書'}</span>
+      </div>
+      <div style="font-size:14px;font-weight:700;color:var(--green)">¥${(h.amount*h.qty).toLocaleString()}</div>
+      <div style="font-size:12px;color:var(--sub)">${h.itemName}</div>
+    </div>`;
+  }).join("");
+}
+
+function showDetail(id) {
+  const hist = loadHistory();
+  const d = hist.find(h => h.id === id);
+  if (!d) return;
+  printDetailData = d;
+  currentDetailId = id;
+  document.getElementById("detail-content").innerHTML = buildDocHTML(d);
+  document.getElementById("detail-delete-btn").onclick = () => deleteDoc(id);
+  document.getElementById("modal-detail").classList.add("open");
+}
+
+function deleteDoc(id) {
+  if (!confirm("この書類を削除しますか？")) return;
+  let hist = loadHistory();
+  hist = hist.filter(h => h.id !== id);
+  localStorage.setItem("rg_docs", JSON.stringify(hist));
+  closeModal("modal-detail");
+  renderHistory();
+  showToast("🗑️ 削除しました");
+}
+
+// ===== ページ =====
+function showPage(name, btn) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nb").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  btn.classList.add("active");
+  const titles = { create:"書類作成", history:"発行履歴" };
+  document.getElementById("h-title").textContent = titles[name];
+  if (name === "history") renderHistory();
+  if (name === "create") updateDocNo();
+}
+
+// ===== モーダル =====
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function closeBg(e,id) { if(e.target===document.getElementById(id)) closeModal(id); }
+
+// ===== トースト =====
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+// ===== UID =====
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+</script>
+</body>
+</html>
